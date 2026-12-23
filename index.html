@@ -6,101 +6,184 @@
     <title>Gerador de Grid Profissional Avançado</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
-        body { background-color: #121214; color: #e1e1e6; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; padding: 40px 20px; }
-        .wrapper { display: flex; gap: 30px; max-width: 1200px; width: 100%; align-items: flex-start; }
-        .container { background-color: #202024; padding: 30px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); width: 100%; max-width: 450px; flex-shrink: 0; }
-        .preview-container { background-color: #202024; padding: 30px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); flex-grow: 1; display: flex; flex-direction: column; align-items: center; }
-        h1, h2 { font-size: 22px; margin-bottom: 20px; text-align: center; color: #fe2c55; }
-        h2 { color: #a8a8b3; font-size: 18px; }
-        .form-group { margin-bottom: 15px; }
-        label { display: block; margin-bottom: 6px; font-size: 14px; color: #c4c4cc; }
-        input[type="file"], input[type="number"] { width: 100%; padding: 12px; border-radius: 6px; border: 1px solid #323238; background-color: #121214; color: #fff; outline: none; }
-        input[type="number"]:focus { border-color: #fe2c55; }
-        input[type="color"] { width: 100%; height: 45px; border: 1px solid #323238; border-radius: 6px; background: none; cursor: pointer; outline: none; }
-        .grid-config { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 5px; }
-        button { width: 100%; padding: 15px; background-color: #fe2c55; color: #fff; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; transition: background 0.2s; margin-top: 15px; }
-        button:hover { background-color: #e0244d; }
-        button:disabled { background-color: #4d4d57; cursor: not-allowed; }
-        .rotate-btn { background-color: #323238; color: #e1e1e6; border: 1px solid #4d4d57; padding: 10px; margin-top: 5px; margin-bottom: 15px; font-size: 14px; }
-        .rotate-btn:hover { background-color: #4d4d57; }
-        #status { margin-top: 15px; text-align: center; font-size: 14px; color: #fba94c; }
-        #previewCanvas { max-width: 100%; max-height: 70vh; border: 2px dashed #4d4d57; border-radius: 6px; background-color: #121214; display: block; }
-        @media (max-width: 900px) {
-            .wrapper { flex-direction: column; align-items: center; }
-            .container, .preview-container { max-width: 100%; }
-        }
-    </style>
+:root{
+  --bg:#0c0c0f; --panel:#17171c; --panel2:#1e1e25; --line:#2b2b35;
+  --text:#f2f2f5; --muted:#a7a7b3; --accent:#fe2c55; --accent2:#ff5c7a;
+  --ok:#00b37e; --warn:#fba94c; --radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:
+    radial-gradient(900px 480px at 15% -10%, rgba(254,44,85,.16), transparent 60%),
+    radial-gradient(800px 420px at 90% -10%, rgba(90,80,255,.12), transparent 60%),
+    var(--bg);
+  color:var(--text); min-height:100vh; padding:28px 18px 48px;
+}
+.shell{max-width:1180px;margin:0 auto}
+header{text-align:center;margin-bottom:22px}
+.badge{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--accent2);border:1px solid rgba(254,44,85,.45);border-radius:999px;padding:5px 12px;margin-bottom:12px}
+h1{font-size:clamp(28px,5vw,40px);font-weight:800;letter-spacing:-.02em}
+h1 .grad{background:linear-gradient(90deg,var(--accent),#ff7a59);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);margin-top:8px;font-size:15px}
+.steps{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:20px 0 24px}
+.step{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);
+  border-radius:999px;padding:8px 14px 8px 8px;font-size:13.5px;color:var(--muted)}
+.step b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;
+  background:var(--accent);color:#fff;font-size:13px}
+.layout{display:grid;grid-template-columns:400px 1fr;gap:22px;align-items:start}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:var(--radius);padding:22px;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.section{padding:16px 0;border-top:1px solid var(--line)}
+.section:first-of-type{border-top:none;padding-top:2px}
+.section h3{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+.form-group{margin-bottom:14px}
+.form-group:last-child{margin-bottom:0}
+label{display:block;margin-bottom:7px;font-size:13.5px;font-weight:600;color:#d8d8e0}
+.hint{font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.45}
+input[type="number"]{width:100%;min-height:48px;padding:12px 14px;border-radius:10px;
+  border:1px solid var(--line);background:#101014;color:#fff;font-size:16px;outline:none;transition:border-color .15s, box-shadow .15s}
+input[type="number"]:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(254,44,85,.22)}
+input[type="color"]{width:100%;height:48px;border:1px solid var(--line);border-radius:10px;background:#101014;cursor:pointer;padding:4px}
+input[type="color"]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px rgba(254,44,85,.22)}
+.grid-config{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.upload{border:1.5px dashed #454552;border-radius:12px;padding:16px;background:rgba(255,255,255,.02);transition:border-color .15s,background .15s}
+.upload:hover,.upload:focus-within{border-color:var(--accent);background:rgba(254,44,85,.05)}
+input[type="file"]{width:100%;font-size:14px;color:var(--muted);min-height:44px}
+input[type="file"]::file-selector-button{margin-right:12px;padding:11px 16px;border:none;border-radius:9px;
+  background:#2b2b35;color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+input[type="file"]::file-selector-button:hover{background:#383844}
+button{width:100%;min-height:54px;border:none;border-radius:12px;font-size:16px;font-weight:800;cursor:pointer;
+  transition:transform .12s, background .15s, opacity .15s}
+button:active{transform:scale(.985)}
+#processBtn{background:linear-gradient(90deg,var(--accent),#ff5a3c);color:#fff;box-shadow:0 10px 24px rgba(254,44,85,.32)}
+#processBtn:hover:not(:disabled){filter:brightness(1.08)}
+#processBtn:disabled{background:#33333d;color:#8a8a96;box-shadow:none;cursor:not-allowed}
+.rotate-btn{background:#23232b;color:var(--text);border:1px solid var(--line);min-height:50px;font-size:15px}
+.rotate-btn:hover{background:#2c2c37;border-color:#454552}
+#angleDisplay{color:var(--accent2);font-variant-numeric:tabular-nums}
+#status{margin-top:14px;text-align:center;font-size:14px;font-weight:600;color:var(--warn);
+  background:rgba(251,169,76,.08);border:1px solid rgba(251,169,76,.25);border-radius:10px;padding:11px 12px}
+.preview-card{position:sticky;top:20px}
+.preview-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.preview-head h2{font-size:18px;font-weight:800}
+.preview-head span{font-size:12.5px;color:var(--muted)}
+.preview-frame{background:
+    repeating-conic-gradient(#17171d 0% 25%, #131318 0% 50%) 0 0/22px 22px;
+  border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;place-items:center;min-height:320px}
+#previewCanvas{max-width:100%;max-height:68vh;border-radius:6px;display:block;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:26px;line-height:1.6}
+@media (max-width:900px){
+  body{padding:20px 12px 36px}
+  .layout{grid-template-columns:1fr}
+  .preview-card{position:static}
+  .preview-frame{min-height:220px;padding:10px}
+  #previewCanvas{max-height:52vh}
+  .card{padding:18px}
+  .steps{gap:8px}
+  .step{font-size:12.5px;padding:6px 11px 6px 6px}
+}
+</style>
 </head>
 <body>
 
-<div class="wrapper">
-    <div class="container">
-        <h1>Configurar Grid</h1>
-        
+<div class="shell">
+  <header>
+    <span class="badge">Ferramenta de mosaico</span>
+    <h1>Gerador de <span class="grad">Grid</span></h1>
+    <p class="sub">Corte uma imagem em blocos com bordas individuais e baixe tudo em um ZIP.</p>
+    <div class="steps">
+      <span class="step"><b>1</b> Envie a imagem</span>
+      <span class="step"><b>2</b> Ajuste o grid</span>
+      <span class="step"><b>3</b> Baixe o ZIP</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="card">
+      <div class="section">
+        <h3>1 · Imagem</h3>
+        <div class="form-group upload">
+          <label for="imageInput">Selecione a imagem do seu mosaico</label>
+          <input type="file" id="imageInput" accept="image/*">
+          <p class="hint">A imagem é processada só no seu navegador, nada é enviado.</p>
+        </div>
         <div class="form-group">
-            <label>Selecione a imagem do seu Mosaico:</label>
-            <input type="file" id="imageInput" accept="image/*">
+          <label>Orientação da imagem</label>
+          <button id="rotateBtn" class="rotate-btn" type="button">Girar imagem ↻ (<span id="angleDisplay">0°</span>)</button>
         </div>
+      </div>
 
-        <!-- NOVO: Controle de Rotação -->
-        <div class="form-group">
-            <label>Orientação da Imagem:</label>
-            <button id="rotateBtn" class="rotate-btn" type="button">Girar Imagem ↻ (<span id="angleDisplay">0°</span>)</button>
-        </div>
-
+      <div class="section">
+        <h3>2 · Grid</h3>
         <div class="grid-config">
-            <div class="form-group">
-                <label>Colunas (Horizontal):</label>
-                <input type="number" id="cols" value="3" min="1">
-            </div>
-            <div class="form-group">
-                <label>Linhas (Vertical):</label>
-                <input type="number" id="rows" value="1" min="1">
-            </div>
+          <div class="form-group">
+            <label for="cols">Colunas (horizontal)</label>
+            <input type="number" id="cols" value="3" min="1" inputmode="numeric">
+          </div>
+          <div class="form-group">
+            <label for="rows">Linhas (vertical)</label>
+            <input type="number" id="rows" value="1" min="1" inputmode="numeric">
+          </div>
         </div>
-
         <div class="grid-config">
-            <div class="form-group">
-                <label>Largura do Bloco (px):</label>
-                <input type="number" id="blockWidth" value="1080" min="1">
-            </div>
-            <div class="form-group">
-                <label>Altura do Bloco (px):</label>
-                <input type="number" id="blockHeight" value="1440" min="1">
-            </div>
+          <div class="form-group">
+            <label for="blockWidth">Largura do bloco (px)</label>
+            <input type="number" id="blockWidth" value="1080" min="1" inputmode="numeric">
+          </div>
+          <div class="form-group">
+            <label for="blockHeight">Altura do bloco (px)</label>
+            <input type="number" id="blockHeight" value="1440" min="1" inputmode="numeric">
+          </div>
         </div>
+      </div>
 
+      <div class="section">
+        <h3>3 · Borda e ajuste fino</h3>
         <div class="grid-config">
-            <div class="form-group">
-                <label>Espessura da Borda (px):</label>
-                <input type="number" id="borderRadius" value="40" min="0">
-            </div>
-            <div class="form-group">
-                <label>Cor da Borda:</label>
-                <input type="color" id="borderColor" value="#000000">
-            </div>
+          <div class="form-group">
+            <label for="borderRadius">Espessura da borda (px)</label>
+            <input type="number" id="borderRadius" value="40" min="0" inputmode="numeric">
+          </div>
+          <div class="form-group">
+            <label for="borderColor">Cor da borda</label>
+            <input type="color" id="borderColor" value="#000000">
+          </div>
         </div>
-
         <div class="grid-config">
-            <div class="form-group">
-                <label>Ajuste Largura (px):</label>
-                <input type="number" id="stretchX" value="0">
-            </div>
-            <div class="form-group">
-                <label>Ajuste Altura (px):</label>
-                <input type="number" id="stretchY" value="0">
-            </div>
+          <div class="form-group">
+            <label for="stretchX">Ajuste largura (px)</label>
+            <input type="number" id="stretchX" value="0" inputmode="numeric">
+          </div>
+          <div class="form-group">
+            <label for="stretchY">Ajuste altura (px)</label>
+            <input type="number" id="stretchY" value="0" inputmode="numeric">
+          </div>
         </div>
+        <p class="hint">Suas preferências ficam salvas neste aparelho para a próxima vez.</p>
+      </div>
 
-        <button id="processBtn" disabled>Cortar e Baixar Grid (.ZIP)</button>
-        <div id="status">Aguardando imagem...</div>
+      <div class="section">
+        <button id="processBtn" disabled>Cortar e baixar grid (.ZIP)</button>
+        <div id="status" role="status" aria-live="polite">Aguardando imagem...</div>
+      </div>
     </div>
 
-    <div class="preview-container">
-        <h2>Pré-visualização (Bordas individuais aplicadas)</h2>
+    <div class="card preview-card">
+      <div class="preview-head">
+        <h2>Pré-visualização</h2>
+        <span>Bordas individuais aplicadas · linhas tracejadas = cortes</span>
+      </div>
+      <div class="preview-frame">
         <canvas id="previewCanvas"></canvas>
+      </div>
+      <p class="hint" style="margin-top:12px">Confira o enquadramento aqui antes de baixar. Girar ou ajustar qualquer valor atualiza a pré-visualização na hora.</p>
     </div>
+  </div>
+
+  <footer>Gerador de Grid Profissional Avançado · funciona 100% no navegador</footer>
 </div>
 
 <script>
