@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Grid Profissional Avançado</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: #121214; color: #e1e1e6; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; padding: 40px 20px; }
+        .wrapper { display: flex; gap: 30px; max-width: 1200px; width: 100%; align-items: flex-start; }
+        .container { background-color: #202024; padding: 30px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); width: 100%; max-width: 450px; flex-shrink: 0; }
+        .preview-container { background-color: #202024; padding: 30px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); flex-grow: 1; display: flex; flex-direction: column; align-items: center; }
+        h1, h2 { font-size: 22px; margin-bottom: 20px; text-align: center; color: #fe2c55; }
+        h2 { color: #a8a8b3; font-size: 18px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 6px; font-size: 14px; color: #c4c4cc; }
+        input[type="file"], input[type="number"] { width: 100%; padding: 12px; border-radius: 6px; border: 1px solid #323238; background-color: #121214; color: #fff; outline: none; }
+        input[type="number"]:focus { border-color: #fe2c55; }
+        input[type="color"] { width: 100%; height: 45px; border: 1px solid #323238; border-radius: 6px; background: none; cursor: pointer; outline: none; }
+        .grid-config { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 5px; }
+        button { width: 100%; padding: 15px; background-color: #fe2c55; color: #fff; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; transition: background 0.2s; margin-top: 15px; }
+        button:hover { background-color: #e0244d; }
+        button:disabled { background-color: #4d4d57; cursor: not-allowed; }
+        .rotate-btn { background-color: #323238; color: #e1e1e6; border: 1px solid #4d4d57; padding: 10px; margin-top: 5px; margin-bottom: 15px; font-size: 14px; }
+        .rotate-btn:hover { background-color: #4d4d57; }
+        #status { margin-top: 15px; text-align: center; font-size: 14px; color: #fba94c; }
+        #previewCanvas { max-width: 100%; max-height: 70vh; border: 2px dashed #4d4d57; border-radius: 6px; background-color: #121214; display: block; }
+        @media (max-width: 900px) {
+            .wrapper { flex-direction: column; align-items: center; }
+            .container, .preview-container { max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <div class="container">
+        <h1>Configurar Grid</h1>
+        
+        <div class="form-group">
+            <label>Selecione a imagem do seu Mosaico:</label>
+            <input type="file" id="imageInput" accept="image/*">
+        </div>
+
+        <!-- NOVO: Controle de Rotação -->
+        <div class="form-group">
+            <label>Orientação da Imagem:</label>
+            <button id="rotateBtn" class="rotate-btn" type="button">Girar Imagem ↻ (<span id="angleDisplay">0°</span>)</button>
+        </div>
+
+        <div class="grid-config">
+            <div class="form-group">
+                <label>Colunas (Horizontal):</label>
+                <input type="number" id="cols" value="3" min="1">
+            </div>
+            <div class="form-group">
+                <label>Linhas (Vertical):</label>
+                <input type="number" id="rows" value="1" min="1">
+            </div>
+        </div>
+
+        <div class="grid-config">
+            <div class="form-group">
+                <label>Largura do Bloco (px):</label>
+                <input type="number" id="blockWidth" value="1080" min="1">
+            </div>
+            <div class="form-group">
+                <label>Altura do Bloco (px):</label>
+                <input type="number" id="blockHeight" value="1440" min="1">
+            </div>
+        </div>
+
+        <div class="grid-config">
+            <div class="form-group">
+                <label>Espessura da Borda (px):</label>
+                <input type="number" id="borderRadius" value="40" min="0">
+            </div>
+            <div class="form-group">
+                <label>Cor da Borda:</label>
+                <input type="color" id="borderColor" value="#000000">
+            </div>
+        </div>
+
+        <div class="grid-config">
+            <div class="form-group">
+                <label>Ajuste Largura (px):</label>
+                <input type="number" id="stretchX" value="0">
+            </div>
+            <div class="form-group">
+                <label>Ajuste Altura (px):</label>
+                <input type="number" id="stretchY" value="0">
+            </div>
+        </div>
+
+        <button id="processBtn" disabled>Cortar e Baixar Grid (.ZIP)</button>
+        <div id="status">Aguardando imagem...</div>
+    </div>
+
+    <div class="preview-container">
+        <h2>Pré-visualização (Bordas individuais aplicadas)</h2>
+        <canvas id="previewCanvas"></canvas>
+    </div>
+</div>
+
+<script>
+    const imageInput = document.getElementById('imageInput');
+    const colsInput = document.getElementById('cols');
+    const rowsInput = document.getElementById('rows');
+    const widthInput = document.getElementById('blockWidth');
+    const heightInput = document.getElementById('blockHeight');
+    const borderInput = document.getElementById('borderRadius');
+    const colorInput = document.getElementById('borderColor');
+    const stretchXInput = document.getElementById('stretchX');
+    const stretchYInput = document.getElementById('stretchY');
+    const processBtn = document.getElementById('processBtn');
+    const rotateBtn = document.getElementById('rotateBtn');
+    const angleDisplay = document.getElementById('angleDisplay');
+    const statusDiv = document.getElementById('status');
+    const previewCanvas = document.getElementById('previewCanvas');
+    const pCtx = previewCanvas.getContext('2d');
+    
+    let loadedImage = null;
+    let currentRotation = 0; // Armazena a rotação (0, 90, 180, 270)
+
+    function loadSavedSettings() {
+        if (localStorage.getItem('grid_cols')) colsInput.value = localStorage.getItem('grid_cols');
+        if (localStorage.getItem('grid_rows')) rowsInput.value = localStorage.getItem('grid_rows');
+        if (localStorage.getItem('grid_bWidth')) widthInput.value = localStorage.getItem('grid_bWidth');
+        if (localStorage.getItem('grid_bHeight')) heightInput.value = localStorage.getItem('grid_bHeight');
+        if (localStorage.getItem('grid_border')) borderInput.value = localStorage.getItem('grid_border');
+        if (localStorage.getItem('grid_color')) colorInput.value = localStorage.getItem('grid_color');
+        if (localStorage.getItem('grid_stretchX')) stretchXInput.value = localStorage.getItem('grid_stretchX');
+        if (localStorage.getItem('grid_stretchY')) stretchYInput.value = localStorage.getItem('grid_stretchY');
+        if (localStorage.getItem('grid_rotation')) {
+            currentRotation = parseInt(localStorage.getItem('grid_rotation')) || 0;
+            angleDisplay.textContent = currentRotation + "°";
+        }
+    }
+
+    function saveSettings() {
+        localStorage.setItem('grid_cols', colsInput.value);
+        localStorage.setItem('grid_rows', rowsInput.value);
+        localStorage.setItem('grid_bWidth', widthInput.value);
+        localStorage.setItem('grid_bHeight', heightInput.value);
+        localStorage.setItem('grid_border', borderInput.value);
+        localStorage.setItem('grid_color', colorInput.value);
+        localStorage.setItem('grid_stretchX', stretchXInput.value);
+        localStorage.setItem('grid_stretchY', stretchYInput.value);
+        localStorage.setItem('grid_rotation', currentRotation);
+    }
+
+    loadSavedSettings();
+
+    [colsInput, rowsInput, widthInput, heightInput, borderInput, colorInput, stretchXInput, stretchYInput].forEach(input => {
+        input.addEventListener('input', () => {
+            saveSettings();
+            if (loadedImage) renderPreview();
+        });
+    });
+
+    // Evento do botão de rotação
+    rotateBtn.addEventListener('click', () => {
+        currentRotation = (currentRotation + 90) % 360;
+        angleDisplay.textContent = currentRotation + "°";
+        saveSettings();
+        if (loadedImage) renderPreview();
+    });
+
+    imageInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            loadedImage = new Image();
+            loadedImage.onload = function() {
+                statusDiv.textContent = "Imagem carregada com sucesso!";
+                statusDiv.style.color = '#00b37e';
+                processBtn.disabled = false;
+                renderPreview();
+            };
+            loadedImage.src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+    });
+
+    function generateGridStructure(canvas, ctx, exportMode = false) {
+        const cols = parseInt(colsInput.value) || 3;
+        const rows = parseInt(rowsInput.value) || 1;
+        const bWidth = parseInt(widthInput.value) || 1080;
+        const bHeight = parseInt(heightInput.value) || 1440;
+        const borderSize = parseInt(borderInput.value) || 0;
+        const borderColor = colorInput.value || "#000000";
+        const stretchX = parseInt(stretchXInput.value) || 0;
+        const stretchY = parseInt(stretchYInput.value) || 0;
+
+        canvas.width = bWidth * cols;
+        canvas.height = bHeight * rows;
+
+        ctx.fillStyle = borderColor;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const virtualCanvas = document.createElement('canvas');
+        const vCtx = virtualCanvas.getContext('2d');
+        virtualCanvas.width = canvas.width;
+        virtualCanvas.height = canvas.height;
+
+        // Determina as dimensões da imagem considerando a rotação na hora do cálculo de escala
+        const isRotated90or270 = (currentRotation === 90 || currentRotation === 270);
+        const sourceW = isRotated90or270 ? loadedImage.height : loadedImage.width;
+        const sourceH = isRotated90or270 ? loadedImage.width : loadedImage.height;
+
+        const scaleX = canvas.width / sourceW;
+        const scaleY = canvas.height / sourceH;
+        const scale = Math.max(scaleX, scaleY);
+
+        const imgW = (sourceW * scale) + stretchX;
+        const imgH = (sourceH * scale) + stretchY;
+        const imgX = (canvas.width - imgW) / 2;
+        const imgY = (canvas.height - imgH) / 2;
+
+        // Executa a rotação dentro do contexto virtual sem alterar os limites do grid final
+        vCtx.save();
+        vCtx.translate(canvas.width / 2, canvas.height / 2);
+        vCtx.rotate((currentRotation * Math.PI) / 180);
+        
+        // Se rotacionado 90 ou 270, os eixos de desenho se invertem em relação ao canvas original
+        if (isRotated90or270) {
+            vCtx.drawImage(loadedImage, -imgH / 2, -imgW / 2, imgH, imgW);
+        } else {
+            vCtx.drawImage(loadedImage, -imgW / 2, -imgH / 2, imgW, imgH);
+        }
+        vCtx.restore();
+
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                const srcX = c * bWidth;
+                const srcY = r * bHeight;
+
+                const dstX = srcX + borderSize;
+                const dstY = srcY + borderSize;
+                const dstW = bWidth - (borderSize * 2);
+                const dstH = bHeight - (borderSize * 2);
+
+                ctx.drawImage(
+                    virtualCanvas,
+                    srcX, srcY, bWidth, bHeight, 
+                    dstX, dstY, dstW, dstH       
+                );
+            }
+        }
+
+        if (!exportMode) {
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.4)";
+            ctx.lineWidth = 2;
+            ctx.setLineDash([10, 10]);
+
+            for (let i = 1; i < cols; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * bWidth, 0);
+                ctx.lineTo(i * bWidth, canvas.height);
+                ctx.stroke();
+            }
+            for (let j = 1; j < rows; j++) {
+                ctx.beginPath();
+                ctx.moveTo(0, j * bHeight);
+                ctx.lineTo(canvas.width, j * bHeight);
+                ctx.stroke();
+            }
+        }
+    }
+
+    function renderPreview() {
+        generateGridStructure(previewCanvas, pCtx, false);
+    }
+
+    processBtn.addEventListener('click', async function() {
+        if (!loadedImage) return;
+
+        const cols = parseInt(colsInput.value) || 3;
+        const rows = parseInt(rowsInput.value) || 1;
+        const bWidth = parseInt(widthInput.value) || 1080;
+        const bHeight = parseInt(heightInput.value) || 1440;
+
+        statusDiv.textContent = "Renderizando blocos com bordas customizadas...";
+        statusDiv.style.color = '#fba94c';
+
+        const zip = new JSZip();
+        
+        const cleanCanvas = document.createElement('canvas');
+        const cCtx = cleanCanvas.getContext('2d');
+        generateGridStructure(cleanCanvas, cCtx, true);
+
+        const chunkCanvas = document.createElement('canvas');
+        const chCtx = chunkCanvas.getContext('2d');
+        chunkCanvas.width = bWidth;
+        chunkCanvas.height = bHeight;
+
+        let count = 1;
+
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                chCtx.clearRect(0, 0, bWidth, bHeight);
+                
+                chCtx.drawImage(
+                    cleanCanvas,
+                    c * bWidth, r * bHeight, bWidth, bHeight,
+                    0, 0, bWidth, bHeight
+                );
+
+                const imageDataUrl = chunkCanvas.toDataURL('image/jpeg', 0.95);
+                const imageBase64 = imageDataUrl.split(',')[1];
+
+                zip.file(`capa_${String(count).padStart(2, '0')}.jpg`, imageBase64, {base64: true});
+                count++;
+            }
+        }
+
+        statusDiv.textContent = "Criando arquivo .ZIP...";
+        const content = await zip.generateAsync({type: "blob"});
+        
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(content);
+        link.download = `grid_colorido_${cols}x${rows}.zip`;
+        link.click();
+
+        statusDiv.textContent = "Concluído! Grid baixado.";
+        statusDiv.style.color = '#00b37e';
+    });
+</script>
+
+</body>
+</html>
